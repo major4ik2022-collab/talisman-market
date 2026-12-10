@@ -1,13 +1,9 @@
 'use client'
 
 import { useState, useEffect, Suspense } from 'react'
-import { createClient } from '@supabase/supabase-js'
+import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
 function CategoryContent() {
   const params = useParams()
@@ -21,6 +17,11 @@ function CategoryContent() {
   const [selectedImages, setSelectedImages] = useState<Record<number, string>>({})
   const [favorites, setFavorites] = useState<number[]>([])
   const [userId, setUserId] = useState<string | null>(null)
+  const [reviews, setReviews] = useState<any[]>([])
+  const [showReviewForm, setShowReviewForm] = useState<number | null>(null)
+  const [reviewRating, setReviewRating] = useState(5)
+  const [reviewComment, setReviewComment] = useState('')
+  const [reviewError, setReviewError] = useState('')
 
   useEffect(() => {
     async function fetchData() {
@@ -39,13 +40,15 @@ function CategoryContent() {
         }
       }
       
-      // Получаем пользователя и его избранное
       const { data: { session } } = await supabase.auth.getSession()
       if (session) {
         setUserId(session.user.id)
         const { data: favs } = await supabase.from('favorites').select('product_id').eq('user_id', session.user.id)
         if (favs) setFavorites(favs.map(f => f.product_id))
       }
+
+      const { data: revs } = await supabase.from('reviews').select('*')
+      if (revs) setReviews(revs)
       
       setLoading(false)
     }
@@ -72,11 +75,7 @@ function CategoryContent() {
   }
 
   const toggleFavorite = async (productId: number) => {
-    if (!userId) {
-      alert('Будь ласка, увійдіть, щоб додати в обране')
-      return
-    }
-
+    if (!userId) { alert('Будь ласка, увійдіть, щоб додати в обране'); return }
     if (favorites.includes(productId)) {
       await supabase.from('favorites').delete().eq('user_id', userId).eq('product_id', productId)
       setFavorites(favorites.filter(id => id !== productId))
@@ -84,6 +83,36 @@ function CategoryContent() {
       await supabase.from('favorites').insert({ user_id: userId, product_id: productId })
       setFavorites([...favorites, productId])
     }
+  }
+
+  const submitReview = async (productId: number) => {
+    if (!userId) { setReviewError('Увійдіть, щоб залишити відгук'); return }
+    if (reviewRating < 1 || reviewRating > 5) { setReviewError('Оцінка від 1 до 5'); return }
+
+    const { error } = await supabase.from('reviews').insert({
+      product_id: productId,
+      user_id: userId,
+      rating: reviewRating,
+      comment: reviewComment
+    })
+
+    if (error) setReviewError(error.message)
+    else {
+      setReviewError('')
+      setShowReviewForm(null)
+      setReviewComment('')
+      setReviewRating(5)
+      // Обновляем отзывы
+      const { data: revs } = await supabase.from('reviews').select('*')
+      if (revs) setReviews(revs)
+    }
+  }
+
+  const getProductRating = (productId: number) => {
+    const productReviews = reviews.filter(r => r.product_id === productId)
+    if (productReviews.length === 0) return { avg: 0, count: 0 }
+    const sum = productReviews.reduce((acc, r) => acc + r.rating, 0)
+    return { avg: (sum / productReviews.length).toFixed(1), count: productReviews.length }
   }
 
   if (loading) return <div className="flex min-h-screen items-center justify-center bg-gray-100">Завантаження...</div>
@@ -103,6 +132,8 @@ function CategoryContent() {
             const images = product.image_urls?.length > 0 ? product.image_urls : [product.image_url || 'https://via.placeholder.com/300']
             const currentImage = selectedImages[product.id] || images[0]
             const isFavorite = favorites.includes(product.id)
+            const ratingInfo = getProductRating(product.id)
+            const productReviews = reviews.filter(r => r.product_id === product.id)
 
             return (
               <div key={product.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex flex-col relative">
@@ -124,12 +155,39 @@ function CategoryContent() {
                   )}
                 </div>
                 <div className="p-4 flex flex-col flex-1">
+                  <div className="flex items-center gap-1 mb-1">
+                    <span className="text-yellow-400">★</span>
+                    <span className="text-sm font-semibold text-gray-700">{ratingInfo.avg} ({ratingInfo.count})</span>
+                  </div>
                   <h3 className="font-bold text-gray-800 text-lg leading-tight mb-1">{product.name}</h3>
                   <p className="text-sm text-gray-500 line-clamp-2 mb-3 flex-1">{product.description}</p>
                   <div className="flex items-center justify-between mt-auto">
                     <span className="text-xl font-extrabold text-blue-900">{product.price} €</span>
                     <button onClick={() => handleAddToCart(product)} className={`rounded-xl px-4 py-2 text-sm font-bold text-white transition ${isAdded ? 'bg-green-600' : 'bg-blue-900 hover:bg-blue-800'}`}>{isAdded ? 'Додано!' : 'У кошик'}</button>
                   </div>
+                </div>
+                <div className="px-4 pb-4">
+                  <button onClick={() => setShowReviewForm(showReviewForm === product.id ? null : product.id)} className="text-sm text-blue-600 font-semibold hover:underline">Відгуки ({productReviews.length})</button>
+                  {showReviewForm === product.id && (
+                    <div className="mt-3 space-y-2">
+                      {productReviews.length === 0 ? <p className="text-sm text-gray-500">Ще немає відгуків</p> : productReviews.slice(0, 3).map((r, idx) => (
+                        <div key={idx} className="text-sm text-gray-700 border-b pb-1">
+                          <span className="text-yellow-500">{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span>
+                          <p>{r.comment}</p>
+                        </div>
+                      ))}
+                      <div className="pt-2">
+                        <div className="flex gap-1 mb-1">
+                          {[1,2,3,4,5].map(star => (
+                            <button key={star} onClick={() => setReviewRating(star)} className={`text-xl ${star <= reviewRating ? 'text-yellow-400' : 'text-gray-300'}`}>★</button>
+                          ))}
+                        </div>
+                        <textarea rows={2} value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} placeholder="Ваш відгук..." className="w-full border rounded-lg p-2 text-sm" />
+                        {reviewError && <p className="text-red-500 text-xs">{reviewError}</p>}
+                        <button onClick={() => submitReview(product.id)} className="mt-1 bg-blue-900 text-white px-4 py-1 rounded-lg text-sm font-bold">Залишити відгук</button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )
