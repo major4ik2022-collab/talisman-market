@@ -7,7 +7,8 @@ import { useRouter } from 'next/navigation'
 
 export default function Home() {
   const [categories, setCategories] = useState<any[]>([])
-  const [showLogin, setShowLogin] = useState(false) // Окно входа по умолчанию ЗАКРЫТО
+  const [showLogin, setShowLogin] = useState(false)
+  const [user, setUser] = useState<any>(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
@@ -20,9 +21,22 @@ export default function Home() {
       if (data) setCategories(data)
     }
     loadCategories()
-    
-    // При загрузке страницы всегда сбрасываем окно входа
+
+    // Проверяем, вошел ли пользователь
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) setUser(session.user)
+    })
+
+    // Слушаем изменения авторизации
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user || null)
+    })
+
     setShowLogin(false)
+
+    return () => {
+      authListener.subscription.unsubscribe()
+    }
   }, [])
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -37,31 +51,51 @@ export default function Home() {
         setErrorMsg(error.message)
         setLoading(false)
       } else if (data.session) {
-        router.push('/admin')
-      } else {
-        setErrorMsg('Не вдалося увійти. Перевірте дані.')
+        setShowLogin(false)
         setLoading(false)
       }
     } catch (err: any) {
-      setErrorMsg('Помилка з\'єднання: ' + err.message)
+      setErrorMsg('Помилка: ' + err.message)
       setLoading(false)
     }
+  }
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut()
+    setUser(null)
   }
 
   return (
     <div className="flex min-h-screen justify-center bg-gray-200 relative">
       <main className="relative flex min-h-screen w-full max-w-md flex-col bg-gray-50 shadow-xl">
-        <header className="bg-blue-900 p-6 text-white flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold uppercase tracking-wide">Talisman Market</h1>
-            <p className="mt-1 text-xs text-blue-200">Українські та східноєвропейські продукти</p>
+        <header className="bg-blue-900 p-6 text-white">
+          <div className="flex justify-between items-start mb-4">
+            <div>
+              <h1 className="text-2xl font-bold uppercase tracking-wide">Talisman Market</h1>
+              <p className="mt-1 text-xs text-blue-200">Українські та східноєвропейські продукти</p>
+            </div>
           </div>
-          <button 
-            onClick={() => setShowLogin(true)} 
-            className="text-xs bg-blue-800 hover:bg-blue-700 px-3 py-1 rounded border border-blue-700"
-          >
-            Вхід
-          </button>
+
+          {/* Навигация */}
+          <div className="flex gap-2">
+            {user ? (
+              <>
+                <Link href="/" className="text-xs bg-blue-800 hover:bg-blue-700 px-3 py-2 rounded font-bold flex-1 text-center">
+                  Головна
+                </Link>
+                <Link href="/admin" className="text-xs bg-green-600 hover:bg-green-700 px-3 py-2 rounded font-bold flex-1 text-center">
+                  Адмінка
+                </Link>
+                <button onClick={handleLogout} className="text-xs bg-red-600 hover:bg-red-700 px-3 py-2 rounded font-bold flex-1">
+                  Вихід
+                </button>
+              </>
+            ) : (
+              <button onClick={() => setShowLogin(true)} className="text-xs bg-blue-800 hover:bg-blue-700 px-3 py-2 rounded border border-blue-700 w-full">
+                Вхід
+              </button>
+            )}
+          </div>
         </header>
 
         <div className="flex-1 p-4 pb-24">
@@ -93,7 +127,6 @@ export default function Home() {
                   {loading ? 'Вхід...' : 'Увійти'}
                 </button>
               </form>
-              <p className="text-center text-xs text-gray-500 mt-4">Немає акаунту? <Link href="/login" className="text-blue-600 underline">Зареєструватися</Link></p>
             </div>
           </div>
         )}
