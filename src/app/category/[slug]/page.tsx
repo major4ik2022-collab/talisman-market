@@ -1,6 +1,8 @@
 import { supabase } from '../../../supabase'
 import Link from 'next/link'
 
+export const instant = false
+
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const { data: category } = await supabase.from('categories').select('*').eq('slug', slug).single()
