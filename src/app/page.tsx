@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 
 export default function Home() {
   const [categories, setCategories] = useState<any[]>([])
-  const [showLogin, setShowLogin] = useState(false)
+  const [showLogin, setShowLogin] = useState(false) // Окно входа по умолчанию ЗАКРЫТО
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
@@ -20,6 +20,9 @@ export default function Home() {
       if (data) setCategories(data)
     }
     loadCategories()
+    
+    // При загрузке страницы всегда сбрасываем окно входа
+    setShowLogin(false)
   }, [])
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -34,7 +37,6 @@ export default function Home() {
         setErrorMsg(error.message)
         setLoading(false)
       } else if (data.session) {
-        // Вход успешен, переходим в админку
         router.push('/admin')
       } else {
         setErrorMsg('Не вдалося увійти. Перевірте дані.')
