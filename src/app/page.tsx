@@ -5,6 +5,13 @@ import { supabase } from '../supabase'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
+// Иконки для категорий (по slug)
+const categoryIcons: Record<string, string> = {
+  meat: '🥩', jams: '🍯', fish: '🐟', snacks: '🍿', dairy: '🥛', 'tea-coffee': '☕',
+  alcohol: '🍷', cakes: '🍰', sausages: '🌭', grocery: '🛒', sweets: '🍬',
+  drinks: '🥤', 'canned-food': '🥫', frozen: '🧊'
+}
+
 export default function Home() {
   const [categories, setCategories] = useState<any[]>([])
   const [showLogin, setShowLogin] = useState(false)
@@ -64,61 +71,74 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen bg-gray-50">
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
-        <header className="bg-blue-900 rounded-2xl p-6 sm:p-8 text-white mb-8 shadow-lg">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-            <div>
-              <h1 className="text-3xl sm:text-4xl font-bold uppercase tracking-wide">Talisman Market</h1>
-              <p className="mt-2 text-sm sm:text-base text-blue-200">Українські та східноєвропейські продукти</p>
-            </div>
-          </div>
-
+        
+        {/* Шапка с навигацией */}
+        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+          <h1 className="text-2xl font-bold text-blue-900 tracking-wide">TALISMAN MARKET</h1>
           <div className="flex flex-wrap gap-2">
             {user ? (
               <>
-                <Link href="/" className="text-sm bg-blue-800 hover:bg-blue-700 px-4 py-2 rounded-lg font-bold transition">
-                  Головна
-                </Link>
-                <Link href="/admin" className="text-sm bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg font-bold transition">
-                  Адмінка
-                </Link>
-                <button onClick={handleLogout} className="text-sm bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg font-bold transition">
-                  Вихід
-                </button>
+                <Link href="/" className="text-sm bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg font-semibold text-gray-700 transition">Головна</Link>
+                <Link href="/admin" className="text-sm bg-blue-900 hover:bg-blue-800 px-4 py-2 rounded-lg font-semibold text-white transition">Адмінка</Link>
+                <button onClick={handleLogout} className="text-sm bg-red-100 hover:bg-red-200 px-4 py-2 rounded-lg font-semibold text-red-700 transition">Вихід</button>
               </>
             ) : (
-              <button onClick={() => setShowLogin(true)} className="text-sm bg-blue-800 hover:bg-blue-700 px-4 py-2 rounded-lg border border-blue-700 transition">
-                Вхід
-              </button>
+              <button onClick={() => setShowLogin(true)} className="text-sm bg-white border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg font-semibold text-gray-700 transition shadow-sm">Вхід</button>
             )}
           </div>
         </header>
 
-        <div className="mb-8">
-          <h2 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-6">Категорії</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        {/* Красивый баннер */}
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-900 to-blue-700 text-white p-8 sm:p-12 mb-10 shadow-xl">
+          <div className="relative z-10 max-w-xl">
+            <h2 className="text-3xl sm:text-4xl font-extrabold mb-4 leading-tight">Смак дитинства<br/>з доставкою додому</h2>
+            <p className="text-blue-100 mb-6 text-sm sm:text-base">Найкращі українські та східноєвропейські продукти. Свіжі, смачні та з любов'ю.</p>
+            <Link href="#categories" className="inline-block bg-white text-blue-900 font-bold px-6 py-3 rounded-xl hover:bg-blue-50 transition shadow-lg">
+              Обрати категорію
+            </Link>
+          </div>
+          <div className="absolute top-0 right-0 -mt-10 -mr-10 h-64 w-64 rounded-full bg-white opacity-10 blur-2xl"></div>
+          <div className="absolute bottom-0 right-20 h-40 w-40 rounded-full bg-yellow-400 opacity-20 blur-xl"></div>
+        </div>
+
+        {/* Категории */}
+        <div id="categories" className="mb-12">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-2xl font-bold text-gray-800">Категорії</h2>
+            <span className="text-sm text-gray-500">{categories.length} категорій</span>
+          </div>
+          
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {categories.map((category: any) => (
               <Link 
                 key={category.id} 
                 href={`/category/${category.slug}`} 
-                className="flex items-center justify-center rounded-2xl bg-white p-6 text-center text-base font-semibold text-blue-600 shadow-sm border border-gray-100 transition hover:shadow-md hover:-translate-y-1"
+                className="group flex flex-col items-center justify-center rounded-2xl bg-white p-6 text-center shadow-sm border border-gray-100 transition-all duration-300 hover:shadow-lg hover:-translate-y-1"
               >
-                {category.name}
+                <span className="text-4xl mb-3 group-hover:scale-110 transition-transform">
+                  {categoryIcons[category.slug] || '📦'}
+                </span>
+                <span className="text-sm font-semibold text-gray-700 group-hover:text-blue-900 transition-colors">
+                  {category.name}
+                </span>
               </Link>
             ))}
           </div>
         </div>
 
+        {/* Нижняя панель */}
         <div className="flex flex-col sm:flex-row gap-4 mt-8">
-          <button className="flex-1 rounded-xl bg-white border border-gray-200 px-4 py-4 text-base font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition">
+          <button className="flex-1 rounded-2xl bg-white border border-gray-200 px-4 py-4 text-base font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition">
             Доставка та інформація
           </button>
-          <Link href="/cart" className="flex-1 rounded-xl bg-blue-900 px-4 py-4 text-base font-bold text-white flex items-center justify-center gap-2 shadow-sm hover:bg-blue-800 transition">
+          <Link href="/cart" className="flex-1 rounded-2xl bg-blue-900 px-4 py-4 text-base font-bold text-white flex items-center justify-center gap-2 shadow-md hover:bg-blue-800 transition">
             Кошик
           </Link>
         </div>
 
+        {/* Модальное окно входа */}
         {showLogin && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
             <div className="bg-white rounded-2xl p-6 w-full max-w-md relative shadow-2xl">
