@@ -1,11 +1,12 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { supabase } from '../../../supabase'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 
-export default function CategoryPage() {
+// Выносим логику в отдельный компонент
+function CategoryContent() {
   const params = useParams()
   const slug = params.slug as string
 
@@ -97,5 +98,14 @@ export default function CategoryPage() {
         </div>
       </main>
     </div>
+  )
+}
+
+// Оборачиваем в Suspense (это фикс для Next.js 16)
+export default function CategoryPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-gray-200">Завантаження...</div>}>
+      <CategoryContent />
+    </Suspense>
   )
 }
