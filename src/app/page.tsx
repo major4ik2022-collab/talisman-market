@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { supabase } from '../supabase'
+import { supabase } from './supabase' // <-- Исправленный путь
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
@@ -87,16 +87,19 @@ export default function Home() {
             {user ? (
               <>
                 <Link href="/" className="text-sm bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg font-semibold text-gray-700 transition">Головна</Link>
+                <Link href="/my-orders" className="text-sm bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg font-semibold text-gray-700 transition">Мої замовлення</Link>
                 <Link href="/admin" className="text-sm bg-blue-900 hover:bg-blue-800 px-4 py-2 rounded-lg font-semibold text-white transition">Адмінка</Link>
                 <button onClick={handleLogout} className="text-sm bg-red-100 hover:bg-red-200 px-4 py-2 rounded-lg font-semibold text-red-700 transition">Вихід</button>
               </>
             ) : (
-              <button onClick={() => setShowLogin(true)} className="text-sm bg-white border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg font-semibold text-gray-700 transition shadow-sm">Вхід</button>
+              <>
+                <Link href="/login" className="text-sm bg-white border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg font-semibold text-gray-700 transition shadow-sm">Реєстрація</Link>
+                <button onClick={() => setShowLogin(true)} className="text-sm bg-white border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg font-semibold text-gray-700 transition shadow-sm">Вхід</button>
+              </>
             )}
           </div>
         </header>
 
-        {/* Баннер */}
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-900 to-blue-700 text-white p-8 sm:p-12 mb-8 shadow-xl">
           <div className="relative z-10 max-w-xl">
             <h2 className="text-3xl sm:text-4xl font-extrabold mb-4 leading-tight">Смак дитинства<br/>з доставкою додому</h2>
@@ -105,7 +108,6 @@ export default function Home() {
           <div className="absolute top-0 right-0 -mt-10 -mr-10 h-64 w-64 rounded-full bg-white opacity-10 blur-2xl"></div>
         </div>
 
-        {/* Поиск */}
         <form onSubmit={handleSearch} className="mb-10 flex gap-2">
           <input 
             type="text" 
@@ -119,7 +121,6 @@ export default function Home() {
           </button>
         </form>
 
-        {/* Категории */}
         <div className="mb-10">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-bold text-gray-800">Категорії</h2>
@@ -144,12 +145,11 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Модальное окно входа */}
         {showLogin && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
             <div className="bg-white rounded-2xl p-6 w-full max-w-md relative shadow-2xl">
               <button onClick={() => { setShowLogin(false); setErrorMsg(''); setLoading(false); }} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-2xl font-bold">&times;</button>
-              <h2 className="text-2xl font-bold text-center mb-6 text-gray-800">Вхід для адміна</h2>
+              <h2 className="text-2xl font-bold text-center mb-6 text-gray-800">Вхід</h2>
               <form onSubmit={handleLogin} className="space-y-4">
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" required className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" />
                 <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Пароль" required className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" />
@@ -158,6 +158,7 @@ export default function Home() {
                   {loading ? 'Вхід...' : 'Увійти'}
                 </button>
               </form>
+              <p className="text-center text-xs text-gray-500 mt-4">Немає акаунту? <Link href="/login" className="text-blue-600 underline">Зареєструватися</Link></p>
             </div>
           </div>
         )}
