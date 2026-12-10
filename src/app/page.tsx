@@ -27,13 +27,22 @@ export default function Home() {
     setLoading(true)
     setErrorMsg('')
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) {
-      setErrorMsg(error.message)
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+      
+      if (error) {
+        setErrorMsg(error.message)
+        setLoading(false)
+      } else if (data.session) {
+        // Вход успешен, переходим в админку
+        router.push('/admin')
+      } else {
+        setErrorMsg('Не вдалося увійти. Перевірте дані.')
+        setLoading(false)
+      }
+    } catch (err: any) {
+      setErrorMsg('Помилка з\'єднання: ' + err.message)
       setLoading(false)
-    } else {
-      // Если вход успешен, переходим в админку
-      router.push('/admin')
     }
   }
 
@@ -69,18 +78,17 @@ export default function Home() {
           <Link href="/cart" className="flex-1 rounded-xl bg-blue-900 px-2 py-3 text-sm font-semibold text-white flex items-center justify-center">Кошик</Link>
         </div>
 
-        {/* Модальное окно входа */}
         {showLogin && (
           <div className="absolute inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
             <div className="bg-white rounded-xl p-6 w-full max-w-sm relative">
-              <button onClick={() => setShowLogin(false)} className="absolute top-2 right-3 text-gray-500 text-xl font-bold">&times;</button>
+              <button onClick={() => { setShowLogin(false); setErrorMsg(''); setLoading(false); }} className="absolute top-2 right-3 text-gray-500 text-xl font-bold">&times;</button>
               <h2 className="text-xl font-bold text-center mb-4">Вхід для адміна</h2>
               <form onSubmit={handleLogin} className="space-y-4">
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" required className="w-full border rounded-lg p-3" />
                 <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Пароль" required className="w-full border rounded-lg p-3" />
                 {errorMsg && <p className="text-red-500 text-sm">{errorMsg}</p>}
-                <button type="submit" disabled={loading} className="w-full bg-blue-900 text-white font-bold py-3 rounded-lg">
-                  {loading ? 'Зачекайте...' : 'Увійти'}
+                <button type="submit" disabled={loading} className="w-full bg-blue-900 text-white font-bold py-3 rounded-lg disabled:bg-gray-400">
+                  {loading ? 'Вхід...' : 'Увійти'}
                 </button>
               </form>
               <p className="text-center text-xs text-gray-500 mt-4">Немає акаунту? <Link href="/login" className="text-blue-600 underline">Зареєструватися</Link></p>
