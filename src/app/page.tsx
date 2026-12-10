@@ -22,12 +22,10 @@ export default function Home() {
     }
     loadCategories()
 
-    // Проверяем, вошел ли пользователь
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) setUser(session.user)
     })
 
-    // Слушаем изменения авторизации
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user || null)
     })
@@ -66,64 +64,71 @@ export default function Home() {
   }
 
   return (
-    <div className="flex min-h-screen justify-center bg-gray-200 relative">
-      <main className="relative flex min-h-screen w-full max-w-md flex-col bg-gray-50 shadow-xl">
-        <header className="bg-blue-900 p-6 text-white">
-          <div className="flex justify-between items-start mb-4">
+    <div className="min-h-screen bg-gray-100">
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
+        <header className="bg-blue-900 rounded-2xl p-6 sm:p-8 text-white mb-8 shadow-lg">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
             <div>
-              <h1 className="text-2xl font-bold uppercase tracking-wide">Talisman Market</h1>
-              <p className="mt-1 text-xs text-blue-200">Українські та східноєвропейські продукти</p>
+              <h1 className="text-3xl sm:text-4xl font-bold uppercase tracking-wide">Talisman Market</h1>
+              <p className="mt-2 text-sm sm:text-base text-blue-200">Українські та східноєвропейські продукти</p>
             </div>
           </div>
 
-          {/* Навигация */}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {user ? (
               <>
-                <Link href="/" className="text-xs bg-blue-800 hover:bg-blue-700 px-3 py-2 rounded font-bold flex-1 text-center">
+                <Link href="/" className="text-sm bg-blue-800 hover:bg-blue-700 px-4 py-2 rounded-lg font-bold transition">
                   Головна
                 </Link>
-                <Link href="/admin" className="text-xs bg-green-600 hover:bg-green-700 px-3 py-2 rounded font-bold flex-1 text-center">
+                <Link href="/admin" className="text-sm bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg font-bold transition">
                   Адмінка
                 </Link>
-                <button onClick={handleLogout} className="text-xs bg-red-600 hover:bg-red-700 px-3 py-2 rounded font-bold flex-1">
+                <button onClick={handleLogout} className="text-sm bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg font-bold transition">
                   Вихід
                 </button>
               </>
             ) : (
-              <button onClick={() => setShowLogin(true)} className="text-xs bg-blue-800 hover:bg-blue-700 px-3 py-2 rounded border border-blue-700 w-full">
+              <button onClick={() => setShowLogin(true)} className="text-sm bg-blue-800 hover:bg-blue-700 px-4 py-2 rounded-lg border border-blue-700 transition">
                 Вхід
               </button>
             )}
           </div>
         </header>
 
-        <div className="flex-1 p-4 pb-24">
-          <h2 className="mb-4 text-xl font-bold text-gray-800">Категорії</h2>
-          <div className="grid grid-cols-2 gap-3">
+        <div className="mb-8">
+          <h2 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-6">Категорії</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {categories.map((category: any) => (
-              <Link key={category.id} href={`/category/${category.slug}`} className="flex items-center justify-center rounded-xl bg-white p-4 text-center text-sm font-semibold text-blue-600 shadow-sm transition hover:bg-blue-50">
+              <Link 
+                key={category.id} 
+                href={`/category/${category.slug}`} 
+                className="flex items-center justify-center rounded-2xl bg-white p-6 text-center text-base font-semibold text-blue-600 shadow-sm border border-gray-100 transition hover:shadow-md hover:-translate-y-1"
+              >
                 {category.name}
               </Link>
             ))}
           </div>
         </div>
 
-        <div className="absolute bottom-0 left-0 right-0 flex gap-2 border-t bg-white p-3">
-          <button className="flex-1 rounded-xl bg-gray-100 px-2 py-3 text-sm font-semibold text-gray-700">Доставка та інформація</button>
-          <Link href="/cart" className="flex-1 rounded-xl bg-blue-900 px-2 py-3 text-sm font-semibold text-white flex items-center justify-center">Кошик</Link>
+        <div className="flex flex-col sm:flex-row gap-4 mt-8">
+          <button className="flex-1 rounded-xl bg-white border border-gray-200 px-4 py-4 text-base font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition">
+            Доставка та інформація
+          </button>
+          <Link href="/cart" className="flex-1 rounded-xl bg-blue-900 px-4 py-4 text-base font-bold text-white flex items-center justify-center gap-2 shadow-sm hover:bg-blue-800 transition">
+            Кошик
+          </Link>
         </div>
 
         {showLogin && (
-          <div className="absolute inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-            <div className="bg-white rounded-xl p-6 w-full max-w-sm relative">
-              <button onClick={() => { setShowLogin(false); setErrorMsg(''); setLoading(false); }} className="absolute top-2 right-3 text-gray-500 text-xl font-bold">&times;</button>
-              <h2 className="text-xl font-bold text-center mb-4">Вхід для адміна</h2>
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-2xl p-6 w-full max-w-md relative shadow-2xl">
+              <button onClick={() => { setShowLogin(false); setErrorMsg(''); setLoading(false); }} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-2xl font-bold">&times;</button>
+              <h2 className="text-2xl font-bold text-center mb-6 text-gray-800">Вхід для адміна</h2>
               <form onSubmit={handleLogin} className="space-y-4">
-                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" required className="w-full border rounded-lg p-3" />
-                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Пароль" required className="w-full border rounded-lg p-3" />
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" required className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Пароль" required className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" />
                 {errorMsg && <p className="text-red-500 text-sm">{errorMsg}</p>}
-                <button type="submit" disabled={loading} className="w-full bg-blue-900 text-white font-bold py-3 rounded-lg disabled:bg-gray-400">
+                <button type="submit" disabled={loading} className="w-full bg-blue-900 text-white font-bold py-3 rounded-xl disabled:bg-gray-400 hover:bg-blue-800 transition">
                   {loading ? 'Вхід...' : 'Увійти'}
                 </button>
               </form>
