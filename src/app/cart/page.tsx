@@ -1,8 +1,12 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { supabase } from '../../supabase'
+import { createClient } from '@supabase/supabase-js'
 import Link from 'next/link'
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
 export default function CartPage() {
   const [cart, setCart] = useState<any[]>([])
@@ -16,9 +20,7 @@ export default function CartPage() {
     try {
       const savedCart = localStorage.getItem('cart')
       if (savedCart) setCart(JSON.parse(savedCart))
-    } catch (e) {
-      console.error(e)
-    }
+    } catch (e) { console.error(e) }
   }, [])
 
   const removeFromCart = (id: number) => {
@@ -35,7 +37,6 @@ export default function CartPage() {
     setErrorMsg('')
 
     try {
-      // Получаем текущего пользователя (если вошел)
       const { data: { session } } = await supabase.auth.getSession()
       const userId = session?.user?.id || null
 
@@ -45,15 +46,12 @@ export default function CartPage() {
         customer_address: formData.address,
         total_price: cartTotal,
         items: cart,
-        user_id: userId, // Привязываем к пользователю
+        user_id: userId,
         status: 'new'
       })
 
-      if (error) {
-        setErrorMsg(error.message)
-        setIsSubmitting(false)
-      } else {
-        // Отправка в Telegram (если настроено)
+      if (error) { setErrorMsg(error.message); setIsSubmitting(false) }
+      else {
         const botToken = process.env.NEXT_PUBLIC_TELEGRAM_BOT_TOKEN
         const chatId = process.env.NEXT_PUBLIC_TELEGRAM_CHAT_ID
         if (botToken && chatId) {
@@ -64,15 +62,13 @@ export default function CartPage() {
             body: JSON.stringify({ chat_id: chatId, text: message, parse_mode: 'Markdown' })
           }).catch(err => console.error('Помилка Telegram:', err))
         }
-
         localStorage.removeItem('cart')
         setCart([])
         setIsSuccess(true)
         setIsSubmitting(false)
       }
     } catch (err: any) {
-      setErrorMsg(err.message || 'Помилка з\'єднання')
-      setIsSubmitting(false)
+      setErrorMsg(err.message || 'Помилка з\'єднання'); setIsSubmitting(false)
     }
   }
 
@@ -93,11 +89,7 @@ export default function CartPage() {
     <div className="min-h-screen bg-gray-50">
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
         <header className="sticky top-0 z-10 bg-white/90 backdrop-blur-md rounded-2xl p-4 shadow-sm flex items-center gap-4 mb-8">
-          {isCheckout ? (
-            <button onClick={() => setIsCheckout(false)} className="text-2xl font-bold text-blue-900 hover:text-blue-700">←</button>
-          ) : (
-            <Link href="/" className="text-2xl font-bold text-blue-900 hover:text-blue-700">←</Link>
-          )}
+          {isCheckout ? (<button onClick={() => setIsCheckout(false)} className="text-2xl font-bold text-blue-900 hover:text-blue-700">←</button>) : (<Link href="/" className="text-2xl font-bold text-blue-900 hover:text-blue-700">←</Link>)}
           <h1 className="text-2xl font-bold text-gray-800">{isCheckout ? 'Оформлення замовлення' : 'Кошик'}</h1>
         </header>
 
@@ -113,18 +105,9 @@ export default function CartPage() {
               <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100">
                 <h2 className="text-xl font-bold text-gray-800 mb-6">Контактні дані</h2>
                 <form onSubmit={handleSubmitOrder} className="space-y-5">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1">Ваше ім'я</label>
-                    <input required type="text" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Іван Іванов" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1">Телефон</label>
-                    <input required type="tel" value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="+380..." />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1">Адреса доставки</label>
-                    <textarea required rows={3} value={formData.address} onChange={(e) => setFormData({...formData, address: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Місто, вулиця, будинок, квартира" />
-                  </div>
+                  <div><label className="block text-sm font-semibold text-gray-700 mb-1">Ваше ім'я</label><input required type="text" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Іван Іванов" /></div>
+                  <div><label className="block text-sm font-semibold text-gray-700 mb-1">Телефон</label><input required type="tel" value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="+380..." /></div>
+                  <div><label className="block text-sm font-semibold text-gray-700 mb-1">Адреса доставки</label><textarea required rows={3} value={formData.address} onChange={(e) => setFormData({...formData, address: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Місто, вулиця, будинок, квартира" /></div>
                   {errorMsg && <p className="text-red-500 text-sm">{errorMsg}</p>}
                 </form>
               </div>
