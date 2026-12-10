@@ -4,25 +4,43 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../../supabase'
 import Link from 'next/link'
 
+const ADMIN_PASSWORD = 'talisman2024' // <- Здесь можете поменять пароль на свой
+
 export default function AdminPage() {
+  const [isAuthorized, setIsAuthorized] = useState(false)
+  const [password, setPassword] = useState('')
+  const [authError, setAuthError] = useState('')
+
   const [categories, setCategories] = useState<any[]>([])
-  const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    price: '',
-    image_url: '',
-    category_id: ''
-  })
+  const [formData, setFormData] = useState({ name: '', description: '', price: '', image_url: '', category_id: '' })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [message, setMessage] = useState('')
 
   useEffect(() => {
+    // Проверяем, не сохранял ли пользователь пароль в этой сессии
+    const saved = sessionStorage.getItem('admin_auth')
+    if (saved === 'true') setIsAuthorized(true)
+  }, [])
+
+  useEffect(() => {
+    if (!isAuthorized) return
     async function loadCategories() {
       const { data } = await supabase.from('categories').select('*')
       if (data) setCategories(data)
     }
     loadCategories()
-  }, [])
+  }, [isAuthorized])
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (password === ADMIN_PASSWORD) {
+      setIsAuthorized(true)
+      sessionStorage.setItem('admin_auth', 'true')
+      setAuthError('')
+    } else {
+      setAuthError('Невірний пароль')
+    }
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -47,12 +65,41 @@ export default function AdminPage() {
     setIsSubmitting(false)
   }
 
+  // Экран входа
+  if (!isAuthorized) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gray-200 p-4">
+        <div className="w-full max-w-sm bg-white rounded-xl shadow-lg p-6">
+          <h1 className="text-xl font-bold text-center mb-4 text-gray-800">Вхід в адмінку</h1>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <input 
+              type="password" 
+              value={password} 
+              onChange={(e) => setPassword(e.target.value)} 
+              placeholder="Введіть пароль" 
+              className="w-full border rounded-lg p-3"
+            />
+            {authError && <p className="text-red-500 text-sm">{authError}</p>}
+            <button type="submit" className="w-full bg-blue-900 text-white font-bold py-3 rounded-lg">
+              Увійти
+            </button>
+            <Link href="/" className="block text-center text-sm text-gray-500 underline mt-2">На головну</Link>
+          </form>
+        </div>
+      </div>
+    )
+  }
+
+  // Экран админки (если пароль верный)
   return (
     <div className="min-h-screen bg-gray-100 p-4">
       <div className="max-w-2xl mx-auto bg-white rounded-xl shadow-md p-6">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-bold text-gray-800">Адмін-панель</h1>
-          <Link href="/" className="text-blue-600 underline">На сайт</Link>
+          <div className="flex gap-4">
+            <button onClick={() => { sessionStorage.removeItem('admin_auth'); setIsAuthorized(false); }} className="text-red-500 text-sm underline">Вийти</button>
+            <Link href="/" className="text-blue-600 underline">На сайт</Link>
+          </div>
         </div>
 
         {message && (
