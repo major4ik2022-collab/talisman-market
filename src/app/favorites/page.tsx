@@ -1,13 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { createClient } from '@supabase/supabase-js'
+import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
 export default function FavoritesPage() {
   const [favorites, setFavorites] = useState<any[]>([])
@@ -20,12 +16,7 @@ export default function FavoritesPage() {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) { router.push('/'); setLoading(false); return }
       setUser(session.user)
-      
-      const { data } = await supabase
-        .from('favorites')
-        .select('*, products(*)')
-        .eq('user_id', session.user.id)
-      
+      const { data } = await supabase.from('favorites').select('*, products(*)').eq('user_id', session.user.id)
       if (data) setFavorites(data)
       setLoading(false)
     }
@@ -33,8 +24,9 @@ export default function FavoritesPage() {
   }, [router])
 
   const removeFromFavorites = async (favoriteId: number) => {
-    await supabase.from('favorites').delete().eq('id', favoriteId)
-    setFavorites(favorites.filter(f => f.id !== favoriteId))
+    const { error } = await supabase.from('favorites').delete().eq('id', favoriteId)
+    if (error) alert('Помилка: ' + error.message)
+    else setFavorites(favorites.filter(f => f.id !== favoriteId))
   }
 
   if (loading) return <div className="flex min-h-screen items-center justify-center bg-gray-50">Завантаження...</div>
@@ -46,9 +38,7 @@ export default function FavoritesPage() {
           <Link href="/" className="text-2xl font-bold text-blue-900 hover:text-blue-700">←</Link>
           <h1 className="text-2xl font-bold text-gray-800">Обране</h1>
         </header>
-
         <div className="mb-6 text-sm text-gray-500">Ви увійшли як: <span className="font-semibold text-gray-800">{user?.email}</span></div>
-
         {favorites.length === 0 ? (
           <div className="bg-white rounded-3xl p-12 text-center shadow-sm border border-gray-100">
             <div className="text-5xl mb-4">❤️</div>
