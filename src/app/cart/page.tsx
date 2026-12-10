@@ -1,5 +1,7 @@
 'use client'
 
+export const dynamic = 'force-dynamic'
+
 import { useState, useEffect } from 'react'
 import { supabase } from '../supabase'
 import Link from 'next/link'
@@ -10,10 +12,15 @@ export default function CartPage() {
   const [formData, setFormData] = useState({ name: '', phone: '', address: '' })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
 
   useEffect(() => {
-    const savedCart = localStorage.getItem('cart')
-    if (savedCart) setCart(JSON.parse(savedCart))
+    try {
+      const savedCart = localStorage.getItem('cart')
+      if (savedCart) setCart(JSON.parse(savedCart))
+    } catch (e) {
+      console.error(e)
+    }
   }, [])
 
   const removeFromCart = (id: number) => {
@@ -27,29 +34,35 @@ export default function CartPage() {
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsSubmitting(true)
+    setErrorMsg('')
 
-    const { error } = await supabase.from('orders').insert({
-      customer_name: formData.name,
-      customer_phone: formData.phone,
-      customer_address: formData.address,
-      total_price: cartTotal,
-      items: cart,
-    })
+    try {
+      const { error } = await supabase.from('orders').insert({
+        customer_name: formData.name,
+        customer_phone: formData.phone,
+        customer_address: formData.address,
+        total_price: cartTotal,
+        items: cart,
+      })
 
-    if (error) {
-      alert('Помилка: ' + error.message)
-      setIsSubmitting(false)
-    } else {
-      localStorage.removeItem('cart')
-      setCart([])
-      setIsSuccess(true)
+      if (error) {
+        setErrorMsg(error.message)
+        setIsSubmitting(false)
+      } else {
+        localStorage.removeItem('cart')
+        setCart([])
+        setIsSuccess(true)
+        setIsSubmitting(false)
+      }
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Помилка з\'єднання')
       setIsSubmitting(false)
     }
   }
 
   if (isSuccess) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-200">
+      <div className="flex min-h-screen items-center justify-center bg-gray-200 p-4">
         <div className="p-8 text-center bg-white rounded-2xl shadow-xl max-w-md w-full">
           <div className="text-5xl mb-4">✅</div>
           <h2 className="text-2xl font-bold text-gray-800 mb-2">Замовлення прийнято!</h2>
@@ -94,6 +107,7 @@ export default function CartPage() {
                 <label className="block text-sm font-semibold text-gray-700 mb-1">Адреса доставки</label>
                 <textarea required rows={3} value={formData.address} onChange={(e) => setFormData({...formData, address: e.target.value})} className="w-full rounded-lg border p-3 focus:outline-blue-500" placeholder="Місто, вулиця, будинок, квартира" />
               </div>
+              {errorMsg && <p className="text-red-500 text-sm">{errorMsg}</p>}
             </form>
           ) : (
             <div className="space-y-4">
