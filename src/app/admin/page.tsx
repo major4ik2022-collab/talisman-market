@@ -18,18 +18,16 @@ export default function AdminPage() {
 
   useEffect(() => {
     async function checkAuth() {
-      // 1. Проверяем, есть ли сессия (вошел ли пользователь)
       const { data: { session } } = await supabase.auth.getSession()
       
       if (!session) {
-        router.push('/login')
+        router.push('/')
         setLoading(false)
         return
       }
       
       setUser(session.user)
 
-      // 2. Проверяем, есть ли email в таблице admins
       const { data: adminData } = await supabase
         .from('admins')
         .select('email')
@@ -55,7 +53,7 @@ export default function AdminPage() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
-    router.push('/login')
+    router.push('/') // <--- Исправлено: теперь ведет на главную
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -83,7 +81,6 @@ export default function AdminPage() {
 
   if (loading) return <div className="flex min-h-screen items-center justify-center">Завантаження...</div>
 
-  // Если пользователь вошел, но его нет в списке админов
   if (user && !isAdmin) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-100 p-4">
