@@ -17,7 +17,8 @@ const categoryIcons: Record<string, string> = {
 
 export default function Home() {
   const [categories, setCategories] = useState<any[]>([])
-  const [showLogin, setShowLogin] = useState(false)
+  const [showAuth, setShowAuth] = useState(false)
+  const [isLogin, setIsLogin] = useState(true)
   const [user, setUser] = useState<any>(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -41,23 +42,35 @@ export default function Home() {
       setUser(session?.user || null)
     })
 
-    setShowLogin(false)
-
     return () => {
       authListener.subscription.unsubscribe()
     }
   }, [])
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setErrorMsg('')
-    try {
+
+    if (isLogin) {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) { setErrorMsg(error.message); setLoading(false) }
-      else if (data.session) { setShowLogin(false); setLoading(false) }
-    } catch (err: any) {
-      setErrorMsg('Помилка: ' + err.message); setLoading(false)
+      if (error) {
+        setErrorMsg(error.message)
+        setLoading(false)
+      } else if (data.session) {
+        setShowAuth(false)
+        setLoading(false)
+      }
+    } else {
+      const { error } = await supabase.auth.signUp({ email, password })
+      if (error) {
+        setErrorMsg(error.message)
+        setLoading(false)
+      } else {
+        setErrorMsg('Реєстрація успішна! Тепер увійдіть.')
+        setIsLogin(true)
+        setLoading(false)
+      }
     }
   }
 
@@ -76,6 +89,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-gray-50">
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
+        
         <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
           <h1 className="text-2xl font-bold text-blue-900 tracking-wide">TALISMAN MARKET</h1>
           <div className="flex flex-wrap gap-2">
@@ -87,10 +101,9 @@ export default function Home() {
                 <button onClick={handleLogout} className="text-sm bg-red-100 hover:bg-red-200 px-4 py-2 rounded-lg font-semibold text-red-700 transition">Вихід</button>
               </>
             ) : (
-              <>
-                <Link href="/login" className="text-sm bg-white border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg font-semibold text-gray-700 transition shadow-sm">Реєстрація</Link>
-                <button onClick={() => setShowLogin(true)} className="text-sm bg-white border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg font-semibold text-gray-700 transition shadow-sm">Вхід</button>
-              </>
+              <button onClick={() => { setShowAuth(true); setIsLogin(true); }} className="text-sm bg-white border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg font-semibold text-gray-700 transition shadow-sm">
+                Вхід / Реєстрація
+              </button>
             )}
           </div>
         </header>
@@ -123,17 +136,27 @@ export default function Home() {
           </div>
         </div>
 
-        {showLogin && (
+        {/* Модальное окно Вход/Регистрация */}
+        {showAuth && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
             <div className="bg-white rounded-2xl p-6 w-full max-w-md relative shadow-2xl">
-              <button onClick={() => { setShowLogin(false); setErrorMsg(''); setLoading(false); }} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-2xl font-bold">&times;</button>
-              <h2 className="text-2xl font-bold text-center mb-6 text-gray-800">Вхід</h2>
-              <form onSubmit={handleLogin} className="space-y-4">
+              <button onClick={() => { setShowAuth(false); setErrorMsg(''); setLoading(false); }} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-2xl font-bold">&times;</button>
+              <h2 className="text-2xl font-bold text-center mb-6 text-gray-800">{isLogin ? 'Вхід' : 'Реєстрація'}</h2>
+              
+              <form onSubmit={handleAuth} className="space-y-4">
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" required className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" />
                 <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Пароль" required className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                {errorMsg && <p className="text-red-500 text-sm">{errorMsg}</p>}
-                <button type="submit" disabled={loading} className="w-full bg-blue-900 text-white font-bold py-3 rounded-xl disabled:bg-gray-400 hover:bg-blue-800 transition">{loading ? 'Вхід...' : 'Увійти'}</button>
+                {errorMsg && <p className={`text-sm font-semibold ${errorMsg.includes('успішна') ? 'text-green-600' : 'text-red-500'}`}>{errorMsg}</p>}
+                <button type="submit" disabled={loading} className="w-full bg-blue-900 text-white font-bold py-3 rounded-xl disabled:bg-gray-400 hover:bg-blue-800 transition">
+                  {loading ? 'Зачекайте...' : isLogin ? 'Увійти' : 'Зареєструватися'}
+                </button>
               </form>
+
+              <div className="mt-4 text-center">
+                <button onClick={() => { setIsLogin(!isLogin); setErrorMsg(''); }} className="text-sm text-blue-600 hover:underline font-semibold">
+                  {isLogin ? 'Немає акаунту? Зареєструватися' : 'Вже є акаунт? Увійти'}
+                </button>
+              </div>
             </div>
           </div>
         )}
