@@ -1,9 +1,13 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { supabase } from './supabase' // <-- Исправленный путь
+import { createClient } from '@supabase/supabase-js'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
 const categoryIcons: Record<string, string> = {
   meat: '🥩', jams: '🍯', fish: '🐟', snacks: '🍿', dairy: '🥛', 'tea-coffee': '☕',
@@ -48,20 +52,12 @@ export default function Home() {
     e.preventDefault()
     setLoading(true)
     setErrorMsg('')
-
     try {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-      
-      if (error) {
-        setErrorMsg(error.message)
-        setLoading(false)
-      } else if (data.session) {
-        setShowLogin(false)
-        setLoading(false)
-      }
+      if (error) { setErrorMsg(error.message); setLoading(false) }
+      else if (data.session) { setShowLogin(false); setLoading(false) }
     } catch (err: any) {
-      setErrorMsg('Помилка: ' + err.message)
-      setLoading(false)
+      setErrorMsg('Помилка: ' + err.message); setLoading(false)
     }
   }
 
@@ -80,7 +76,6 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-gray-50">
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
-        
         <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
           <h1 className="text-2xl font-bold text-blue-900 tracking-wide">TALISMAN MARKET</h1>
           <div className="flex flex-wrap gap-2">
@@ -109,16 +104,8 @@ export default function Home() {
         </div>
 
         <form onSubmit={handleSearch} className="mb-10 flex gap-2">
-          <input 
-            type="text" 
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Пошук товарів..." 
-            className="flex-1 border border-gray-300 rounded-xl p-4 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm"
-          />
-          <button type="submit" className="bg-blue-900 text-white px-6 rounded-xl font-bold hover:bg-blue-800 transition shadow-sm">
-            Знайти
-          </button>
+          <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Пошук товарів..." className="flex-1 border border-gray-300 rounded-xl p-4 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm" />
+          <button type="submit" className="bg-blue-900 text-white px-6 rounded-xl font-bold hover:bg-blue-800 transition shadow-sm">Знайти</button>
         </form>
 
         <div className="mb-10">
@@ -126,20 +113,11 @@ export default function Home() {
             <h2 className="text-2xl font-bold text-gray-800">Категорії</h2>
             <Link href="/products" className="text-sm font-semibold text-blue-600 hover:underline">Всі товари →</Link>
           </div>
-          
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {categories.map((category: any) => (
-              <Link 
-                key={category.id} 
-                href={`/category/${category.slug}`} 
-                className="group flex flex-col items-center justify-center rounded-2xl bg-white p-6 text-center shadow-sm border border-gray-100 transition-all duration-300 hover:shadow-lg hover:-translate-y-1"
-              >
-                <span className="text-4xl mb-3 group-hover:scale-110 transition-transform">
-                  {categoryIcons[category.slug] || '📦'}
-                </span>
-                <span className="text-sm font-semibold text-gray-700 group-hover:text-blue-900 transition-colors">
-                  {category.name}
-                </span>
+              <Link key={category.id} href={`/category/${category.slug}`} className="group flex flex-col items-center justify-center rounded-2xl bg-white p-6 text-center shadow-sm border border-gray-100 transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
+                <span className="text-4xl mb-3 group-hover:scale-110 transition-transform">{categoryIcons[category.slug] || '📦'}</span>
+                <span className="text-sm font-semibold text-gray-700 group-hover:text-blue-900 transition-colors">{category.name}</span>
               </Link>
             ))}
           </div>
@@ -154,11 +132,8 @@ export default function Home() {
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" required className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" />
                 <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Пароль" required className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" />
                 {errorMsg && <p className="text-red-500 text-sm">{errorMsg}</p>}
-                <button type="submit" disabled={loading} className="w-full bg-blue-900 text-white font-bold py-3 rounded-xl disabled:bg-gray-400 hover:bg-blue-800 transition">
-                  {loading ? 'Вхід...' : 'Увійти'}
-                </button>
+                <button type="submit" disabled={loading} className="w-full bg-blue-900 text-white font-bold py-3 rounded-xl disabled:bg-gray-400 hover:bg-blue-800 transition">{loading ? 'Вхід...' : 'Увійти'}</button>
               </form>
-              <p className="text-center text-xs text-gray-500 mt-4">Немає акаунту? <Link href="/login" className="text-blue-600 underline">Зареєструватися</Link></p>
             </div>
           </div>
         )}
