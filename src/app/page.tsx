@@ -39,12 +39,7 @@ export default function Home() {
       const { data: { session } } = await supabase.auth.getSession()
       if (session) {
         setUser(session.user)
-        // Проверяем, есть ли email в таблице admins
-        const { data: adminData } = await supabase
-          .from('admins')
-          .select('email')
-          .eq('email', session.user.email)
-          .single()
+        const { data: adminData } = await supabase.from('admins').select('email').eq('email', session.user.email).single()
         setIsAdmin(!!adminData)
       }
     }
@@ -53,11 +48,7 @@ export default function Home() {
     const { data: authListener } = supabase.auth.onAuthStateChange(async (_event, session) => {
       setUser(session?.user || null)
       if (session) {
-        const { data: adminData } = await supabase
-          .from('admins')
-          .select('email')
-          .eq('email', session.user.email)
-          .single()
+        const { data: adminData } = await supabase.from('admins').select('email').eq('email', session.user.email).single()
         setIsAdmin(!!adminData)
       } else {
         setIsAdmin(false)
@@ -76,23 +67,12 @@ export default function Home() {
 
     if (isLogin) {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) {
-        setErrorMsg(error.message)
-        setLoading(false)
-      } else if (data.session) {
-        setShowAuth(false)
-        setLoading(false)
-      }
+      if (error) { setErrorMsg(error.message); setLoading(false) }
+      else if (data.session) { setShowAuth(false); setLoading(false) }
     } else {
       const { error } = await supabase.auth.signUp({ email, password })
-      if (error) {
-        setErrorMsg(error.message)
-        setLoading(false)
-      } else {
-        setErrorMsg('Реєстрація успішна! Тепер увійдіть.')
-        setIsLogin(true)
-        setLoading(false)
-      }
+      if (error) { setErrorMsg(error.message); setLoading(false) }
+      else { setErrorMsg('Реєстрація успішна! Тепер увійдіть.'); setIsLogin(true); setLoading(false) }
     }
   }
 
@@ -112,7 +92,6 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-gray-50">
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
-        
         <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
           <h1 className="text-2xl font-bold text-blue-900 tracking-wide">TALISMAN MARKET</h1>
           <div className="flex flex-wrap gap-2">
@@ -120,18 +99,12 @@ export default function Home() {
               <>
                 <Link href="/" className="text-sm bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg font-semibold text-gray-700 transition">Головна</Link>
                 <Link href="/my-orders" className="text-sm bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg font-semibold text-gray-700 transition">Мої замовлення</Link>
-                
-                {/* Кнопка Адмінка только для админов */}
-                {isAdmin && (
-                  <Link href="/admin" className="text-sm bg-blue-900 hover:bg-blue-800 px-4 py-2 rounded-lg font-semibold text-white transition">Адмінка</Link>
-                )}
-                
+                <Link href="/favorites" className="text-sm bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg font-semibold text-gray-700 transition">Обране</Link>
+                {isAdmin && (<Link href="/admin" className="text-sm bg-blue-900 hover:bg-blue-800 px-4 py-2 rounded-lg font-semibold text-white transition">Адмінка</Link>)}
                 <button onClick={handleLogout} className="text-sm bg-red-100 hover:bg-red-200 px-4 py-2 rounded-lg font-semibold text-red-700 transition">Вихід</button>
               </>
             ) : (
-              <button onClick={() => { setShowAuth(true); setIsLogin(true); }} className="text-sm bg-white border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg font-semibold text-gray-700 transition shadow-sm">
-                Вхід / Реєстрація
-              </button>
+              <button onClick={() => { setShowAuth(true); setIsLogin(true); }} className="text-sm bg-white border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg font-semibold text-gray-700 transition shadow-sm">Вхід / Реєстрація</button>
             )}
           </div>
         </header>
