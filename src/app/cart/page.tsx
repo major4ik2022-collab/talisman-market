@@ -1,9 +1,7 @@
 'use client'
 
-export const dynamic = 'force-dynamic'
-
 import { useState, useEffect } from 'react'
-import { supabase } from '../supabase'
+import { supabase } from '../../supabase'
 import Link from 'next/link'
 
 export default function CartPage() {
