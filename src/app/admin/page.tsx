@@ -11,9 +11,10 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true)
   const router = useRouter()
   
-  const [activeTab, setActiveTab] = useState<'add' | 'list'>('add')
+  const [activeTab, setActiveTab] = useState<'add' | 'list' | 'orders'>('add')
   const [categories, setCategories] = useState<any[]>([])
   const [products, setProducts] = useState<any[]>([])
+  const [orders, setOrders] = useState<any[]>([])
   
   const [formData, setFormData] = useState({ id: null, name: '', description: '', price: '', image_url: '', category_id: '' })
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -55,6 +56,8 @@ export default function AdminPage() {
     if (cats) setCategories(cats)
     const { data: prods } = await supabase.from('products').select('*').order('created_at', { ascending: false })
     if (prods) setProducts(prods)
+    const { data: ords } = await supabase.from('orders').select('*').order('created_at', { ascending: false })
+    if (ords) setOrders(ords)
   }
 
   const handleLogout = async () => {
@@ -106,7 +109,6 @@ export default function AdminPage() {
     }
 
     if (formData.id) {
-      // Редактирование
       const { error } = await supabase.from('products').update(productData).eq('id', formData.id)
       if (error) setMessage('Помилка: ' + error.message)
       else {
@@ -115,7 +117,6 @@ export default function AdminPage() {
         loadData()
       }
     } else {
-      // Добавление
       const { error } = await supabase.from('products').insert(productData)
       if (error) setMessage('Помилка: ' + error.message)
       else {
@@ -148,6 +149,12 @@ export default function AdminPage() {
       loadData()
       if (formData.id === id) resetForm()
     }
+  }
+
+  const updateOrderStatus = async (orderId: number, newStatus: string) => {
+    const { error } = await supabase.from('orders').update({ status: newStatus }).eq('id', orderId)
+    if (error) alert('Помилка: ' + error.message)
+    else loadData()
   }
 
   const resetForm = () => {
@@ -196,6 +203,12 @@ export default function AdminPage() {
           >
             📦 Список товарів
           </button>
+          <button 
+            onClick={() => setActiveTab('orders')} 
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition ${activeTab === 'orders' ? 'bg-white text-blue-900' : 'hover:bg-blue-800 text-blue-200'}`}
+          >
+            📊 Замовлення
+          </button>
         </nav>
         <div className="p-4 border-t border-blue-800">
           <div className="text-sm text-blue-300 mb-2 px-4">{user.email}</div>
@@ -214,11 +227,10 @@ export default function AdminPage() {
             </div>
           )}
 
-          {activeTab === 'add' ? (
+          {activeTab === 'add' && (
             <>
               <header className="mb-8">
                 <h2 className="text-3xl font-extrabold text-gray-800">{formData.id ? 'Редагувати товар' : 'Додати новий товар'}</h2>
-                <p className="text-gray-500 mt-2">{formData.id ? 'Змініть дані та збережіть.' : 'Заповніть форму, щоб товар з\'явився на сайті.'}</p>
               </header>
 
               <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100 space-y-6">
@@ -275,7 +287,9 @@ export default function AdminPage() {
                 </div>
               </form>
             </>
-          ) : (
+          )}
+
+          {activeTab === 'list' && (
             <>
               <header className="mb-8">
                 <h2 className="text-3xl font-extrabold text-gray-800">Список товарів</h2>
@@ -299,6 +313,63 @@ export default function AdminPage() {
                       <button onClick={() => handleDelete(product.id)} className="flex-1 sm:flex-none bg-red-50 text-red-600 px-4 py-2 rounded-xl font-bold hover:bg-red-100 transition">
                         Видалити
                       </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {activeTab === 'orders' && (
+            <>
+              <header className="mb-8">
+                <h2 className="text-3xl font-extrabold text-gray-800">Замовлення</h2>
+                <p className="text-gray-500 mt-2">Всього замовлень: {orders.length}</p>
+              </header>
+
+              <div className="space-y-4">
+                {orders.map((order) => (
+                  <div key={order.id} className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+                      <div>
+                        <span className="font-bold text-gray-800 text-lg">Замовлення #{order.id}</span>
+                        <span className="text-sm text-gray-500 ml-2">{new Date(order.created_at).toLocaleString('uk-UA')}</span>
+                      </div>
+                      <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+                        order.status === 'new' ? 'bg-blue-100 text-blue-800' : 
+                        order.status === 'done' ? 'bg-green-100 text-green-800' : 
+                        'bg-red-100 text-red-800'
+                      }`}>
+                        {order.status === 'new' ? 'Нове' : order.status === 'done' ? 'Виконано' : 'Скасовано'}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4 text-sm">
+                      <div><span className="text-gray-500">Ім'я:</span> <span className="font-semibold text-gray-800">{order.customer_name}</span></div>
+                      <div><span className="text-gray-500">Телефон:</span> <span className="font-semibold text-gray-800">{order.customer_phone}</span></div>
+                      <div className="sm:col-span-2"><span className="text-gray-500">Адреса:</span> <span className="font-semibold text-gray-800">{order.customer_address}</span></div>
+                    </div>
+
+                    <div className="border-t border-gray-100 pt-4 mb-4">
+                      <p className="text-sm font-bold text-gray-700 mb-2">Товари:</p>
+                      <ul className="space-y-1">
+                        {order.items.map((item: any, idx: number) => (
+                          <li key={idx} className="text-sm text-gray-600 flex justify-between">
+                            <span>{item.name} x{item.quantity}</span>
+                            <span className="font-semibold">{item.price * item.quantity} €</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="text-right font-extrabold text-blue-900 text-lg mt-2">Разом: {order.total_price} €</div>
+                    </div>
+
+                    <div className="flex gap-2">
+                      {order.status === 'new' && (
+                        <>
+                          <button onClick={() => updateOrderStatus(order.id, 'done')} className="flex-1 bg-green-50 text-green-700 px-4 py-2 rounded-xl font-bold hover:bg-green-100 transition">Позначити виконаним</button>
+                          <button onClick={() => updateOrderStatus(order.id, 'cancelled')} className="flex-1 bg-red-50 text-red-600 px-4 py-2 rounded-xl font-bold hover:bg-red-100 transition">Скасувати</button>
+                        </>
+                      )}
                     </div>
                   </div>
                 ))}
