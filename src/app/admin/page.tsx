@@ -11,8 +11,11 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true)
   const router = useRouter()
   
+  const [activeTab, setActiveTab] = useState<'add' | 'list'>('add')
   const [categories, setCategories] = useState<any[]>([])
-  const [formData, setFormData] = useState({ name: '', description: '', price: '', image_url: '', category_id: '' })
+  const [products, setProducts] = useState<any[]>([])
+  
+  const [formData, setFormData] = useState({ id: null, name: '', description: '', price: '', image_url: '', category_id: '' })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [message, setMessage] = useState('')
   const [uploading, setUploading] = useState(false)
@@ -37,7 +40,7 @@ export default function AdminPage() {
 
       if (adminData) {
         setIsAdmin(true)
-        loadCategories()
+        loadData()
       } else {
         setIsAdmin(false)
       }
@@ -47,9 +50,11 @@ export default function AdminPage() {
     checkAuth()
   }, [router])
 
-  async function loadCategories() {
-    const { data } = await supabase.from('categories').select('*')
-    if (data) setCategories(data)
+  async function loadData() {
+    const { data: cats } = await supabase.from('categories').select('*')
+    if (cats) setCategories(cats)
+    const { data: prods } = await supabase.from('products').select('*').order('created_at', { ascending: false })
+    if (prods) setProducts(prods)
   }
 
   const handleLogout = async () => {
@@ -91,22 +96,63 @@ export default function AdminPage() {
     setIsSubmitting(true)
     setMessage('')
 
-    const { error } = await supabase.from('products').insert({
+    const productData = {
       name: formData.name,
       description: formData.description,
       price: parseFloat(formData.price),
       image_url: formData.image_url,
       category_id: parseInt(formData.category_id),
       in_stock: true
-    })
+    }
 
-    if (error) {
-      setMessage('Помилка: ' + error.message)
+    if (formData.id) {
+      // Редактирование
+      const { error } = await supabase.from('products').update(productData).eq('id', formData.id)
+      if (error) setMessage('Помилка: ' + error.message)
+      else {
+        setMessage('Товар успішно оновлено!')
+        resetForm()
+        loadData()
+      }
     } else {
-      setMessage('Товар успішно додано!')
-      setFormData({ name: '', description: '', price: '', image_url: '', category_id: '' })
+      // Добавление
+      const { error } = await supabase.from('products').insert(productData)
+      if (error) setMessage('Помилка: ' + error.message)
+      else {
+        setMessage('Товар успішно додано!')
+        resetForm()
+        loadData()
+      }
     }
     setIsSubmitting(false)
+  }
+
+  const handleEdit = (product: any) => {
+    setFormData({
+      id: product.id,
+      name: product.name,
+      description: product.description || '',
+      price: product.price.toString(),
+      image_url: product.image_url || '',
+      category_id: product.category_id?.toString() || ''
+    })
+    setActiveTab('add')
+    window.scrollTo(0, 0)
+  }
+
+  const handleDelete = async (id: number) => {
+    if (!confirm('Ви впевнені, що хочете видалити цей товар?')) return
+    const { error } = await supabase.from('products').delete().eq('id', id)
+    if (error) alert('Помилка: ' + error.message)
+    else {
+      loadData()
+      if (formData.id === id) resetForm()
+    }
+  }
+
+  const resetForm = () => {
+    setFormData({ id: null, name: '', description: '', price: '', image_url: '', category_id: '' })
+    setMessage('')
   }
 
   if (loading) return <div className="flex min-h-screen items-center justify-center bg-gray-50">Завантаження...</div>
@@ -138,9 +184,18 @@ export default function AdminPage() {
           <Link href="/" className="flex items-center gap-3 px-4 py-3 rounded-xl bg-blue-800 text-white font-semibold">
             🏠 На сайт
           </Link>
-          <div className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-blue-800 text-blue-200 cursor-pointer">
-            📦 Товари
-          </div>
+          <button 
+            onClick={() => { setActiveTab('add'); resetForm(); }} 
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition ${activeTab === 'add' ? 'bg-white text-blue-900' : 'hover:bg-blue-800 text-blue-200'}`}
+          >
+            ➕ {formData.id ? 'Редагувати товар' : 'Додати товар'}
+          </button>
+          <button 
+            onClick={() => setActiveTab('list')} 
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition ${activeTab === 'list' ? 'bg-white text-blue-900' : 'hover:bg-blue-800 text-blue-200'}`}
+          >
+            📦 Список товарів
+          </button>
         </nav>
         <div className="p-4 border-t border-blue-800">
           <div className="text-sm text-blue-300 mb-2 px-4">{user.email}</div>
@@ -151,76 +206,106 @@ export default function AdminPage() {
       </aside>
 
       <main className="flex-1 p-4 sm:p-8 lg:p-12">
-        <div className="max-w-3xl mx-auto">
-          <header className="mb-8">
-            <h2 className="text-3xl font-extrabold text-gray-800">Додати новий товар</h2>
-            <p className="text-gray-500 mt-2">Заповніть форму, щоб товар з'явився на сайті.</p>
-          </header>
-
+        <div className="max-w-4xl mx-auto">
+          
           {message && (
             <div className={`p-4 mb-6 rounded-xl font-semibold ${message.includes('Помилка') ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-green-50 text-green-700 border border-green-200'}`}>
               {message}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100 space-y-6">
-            <div>
-              <label className="block text-sm font-bold text-gray-700 mb-2">Назва товару</label>
-              <input required type="text" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Наприклад: Ковбаса Краківська" />
-            </div>
-            
-            <div>
-              <label className="block text-sm font-bold text-gray-700 mb-2">Опис</label>
-              <textarea rows={3} value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Короткий опис товару..." />
-            </div>
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-2">Ціна (€)</label>
-                <input required type="number" step="0.01" value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="0.00" />
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-2">Категорія</label>
-                <select required value={formData.category_id} onChange={(e) => setFormData({...formData, category_id: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-                  <option value="">Оберіть категорію...</option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>{cat.name}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            
-            <div>
-              <label className="block text-sm font-bold text-gray-700 mb-2">Фото товару</label>
-              <div className="flex flex-col sm:flex-row gap-4 items-center">
-                <input 
-                  type="file" 
-                  accept="image/*" 
-                  onChange={handleImageUpload} 
-                  disabled={uploading}
-                  className="block w-full text-sm text-gray-500 file:mr-4 file:py-3 file:px-6 file:rounded-xl file:border-0 file:text-sm file:font-bold file:bg-blue-50 file:text-blue-900 hover:file:bg-blue-100 transition" 
-                />
-                {uploading && <span className="text-blue-600 font-semibold text-sm">Завантаження...</span>}
-              </div>
-              
-              {formData.image_url && (
-                <div className="mt-4 relative w-32 h-32 rounded-2xl overflow-hidden border border-gray-200 shadow-sm">
-                  <img src={formData.image_url} alt="Preview" className="w-full h-full object-cover" />
-                  <button 
-                    type="button" 
-                    onClick={() => setFormData({...formData, image_url: ''})}
-                    className="absolute top-1 right-1 bg-white/80 rounded-full h-6 w-6 flex items-center justify-center text-red-500 font-bold hover:bg-white"
-                  >
-                    &times;
+          {activeTab === 'add' ? (
+            <>
+              <header className="mb-8">
+                <h2 className="text-3xl font-extrabold text-gray-800">{formData.id ? 'Редагувати товар' : 'Додати новий товар'}</h2>
+                <p className="text-gray-500 mt-2">{formData.id ? 'Змініть дані та збережіть.' : 'Заповніть форму, щоб товар з\'явився на сайті.'}</p>
+              </header>
+
+              <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100 space-y-6">
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Назва товару</label>
+                  <input required type="text" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Наприклад: Ковбаса Краківська" />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Опис</label>
+                  <textarea rows={3} value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Короткий опис товару..." />
+                </div>
+                
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">Ціна (€)</label>
+                    <input required type="number" step="0.01" value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="0.00" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">Категорія</label>
+                    <select required value={formData.category_id} onChange={(e) => setFormData({...formData, category_id: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                      <option value="">Оберіть категорію...</option>
+                      {categories.map((cat) => (
+                        <option key={cat.id} value={cat.id}>{cat.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Фото товару</label>
+                  <div className="flex flex-col sm:flex-row gap-4 items-center">
+                    <input type="file" accept="image/*" onChange={handleImageUpload} disabled={uploading} className="block w-full text-sm text-gray-500 file:mr-4 file:py-3 file:px-6 file:rounded-xl file:border-0 file:text-sm file:font-bold file:bg-blue-50 file:text-blue-900 hover:file:bg-blue-100 transition" />
+                    {uploading && <span className="text-blue-600 font-semibold text-sm">Завантаження...</span>}
+                  </div>
+                  
+                  {formData.image_url && (
+                    <div className="mt-4 relative w-32 h-32 rounded-2xl overflow-hidden border border-gray-200 shadow-sm">
+                      <img src={formData.image_url} alt="Preview" className="w-full h-full object-cover" />
+                      <button type="button" onClick={() => setFormData({...formData, image_url: ''})} className="absolute top-1 right-1 bg-white/80 rounded-full h-6 w-6 flex items-center justify-center text-red-500 font-bold hover:bg-white">&times;</button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex gap-4">
+                  {formData.id && (
+                    <button type="button" onClick={resetForm} className="w-1/3 bg-gray-200 text-gray-700 font-bold py-4 rounded-xl hover:bg-gray-300 transition">
+                      Скасувати
+                    </button>
+                  )}
+                  <button type="submit" disabled={isSubmitting || uploading} className="flex-1 bg-blue-900 text-white font-bold py-4 rounded-xl hover:bg-blue-800 disabled:bg-gray-400 transition text-lg shadow-md">
+                    {isSubmitting ? 'Збереження...' : formData.id ? 'Зберегти зміни' : 'Додати товар'}
                   </button>
                 </div>
-              )}
-            </div>
+              </form>
+            </>
+          ) : (
+            <>
+              <header className="mb-8">
+                <h2 className="text-3xl font-extrabold text-gray-800">Список товарів</h2>
+                <p className="text-gray-500 mt-2">Всього товарів: {products.length}</p>
+              </header>
 
-            <button type="submit" disabled={isSubmitting || uploading} className="w-full bg-blue-900 text-white font-bold py-4 rounded-xl hover:bg-blue-800 disabled:bg-gray-400 transition text-lg shadow-md">
-              {isSubmitting ? 'Додавання...' : 'Додати товар'}
-            </button>
-          </form>
+              <div className="space-y-4">
+                {products.map((product) => (
+                  <div key={product.id} className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col sm:flex-row items-center gap-4">
+                    <div className="h-20 w-20 shrink-0 rounded-xl bg-gray-100 overflow-hidden">
+                      <img src={product.image_url || 'https://via.placeholder.com/150'} alt={product.name} className="h-full w-full object-cover" />
+                    </div>
+                    <div className="flex-1 text-center sm:text-left">
+                      <h3 className="font-bold text-gray-800 text-lg">{product.name}</h3>
+                      <p className="text-sm text-gray-500">{product.price} €</p>
+                    </div>
+                    <div className="flex gap-2 w-full sm:w-auto">
+                      <button onClick={() => handleEdit(product)} className="flex-1 sm:flex-none bg-blue-50 text-blue-900 px-4 py-2 rounded-xl font-bold hover:bg-blue-100 transition">
+                        Редагувати
+                      </button>
+                      <button onClick={() => handleDelete(product.id)} className="flex-1 sm:flex-none bg-red-50 text-red-600 px-4 py-2 rounded-xl font-bold hover:bg-red-100 transition">
+                        Видалити
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
         </div>
       </main>
     </div>
