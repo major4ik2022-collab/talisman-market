@@ -1,10 +1,15 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { supabase } from '../supabase'
 import Link from 'next/link'
 
 export default function CartPage() {
   const [cart, setCart] = useState<any[]>([])
+  const [isCheckout, setIsCheckout] = useState(false)
+  const [formData, setFormData] = useState({ name: '', phone: '', address: '' })
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isSuccess, setIsSuccess] = useState(false)
 
   useEffect(() => {
     const savedCart = localStorage.getItem('cart')
@@ -19,20 +24,77 @@ export default function CartPage() {
 
   const cartTotal = cart.reduce((total, item) => total + item.price * item.quantity, 0)
 
+  const handleSubmitOrder = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsSubmitting(true)
+
+    const { error } = await supabase.from('orders').insert({
+      customer_name: formData.name,
+      customer_phone: formData.phone,
+      customer_address: formData.address,
+      total_price: cartTotal,
+      items: cart,
+    })
+
+    if (error) {
+      alert('Помилка: ' + error.message)
+      setIsSubmitting(false)
+    } else {
+      localStorage.removeItem('cart')
+      setCart([])
+      setIsSuccess(true)
+      setIsSubmitting(false)
+    }
+  }
+
+  if (isSuccess) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gray-200">
+        <div className="p-8 text-center bg-white rounded-2xl shadow-xl max-w-md w-full">
+          <div className="text-5xl mb-4">✅</div>
+          <h2 className="text-2xl font-bold text-gray-800 mb-2">Замовлення прийнято!</h2>
+          <p className="text-gray-600 mb-6">Ми зв'яжемося з вами найближчим часом.</p>
+          <Link href="/" className="block w-full rounded-xl bg-blue-900 py-3 text-white font-bold">
+            Повернутися до покупок
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="flex min-h-screen justify-center bg-gray-200">
       <main className="relative flex min-h-screen w-full max-w-md flex-col bg-gray-50 shadow-xl">
         <header className="bg-blue-900 p-4 text-white flex items-center gap-3">
-          <Link href="/" className="text-2xl font-bold">←</Link>
-          <h1 className="text-xl font-bold">Кошик</h1>
+          {isCheckout ? (
+            <button onClick={() => setIsCheckout(false)} className="text-2xl font-bold">←</button>
+          ) : (
+            <Link href="/" className="text-2xl font-bold">←</Link>
+          )}
+          <h1 className="text-xl font-bold">{isCheckout ? 'Оформлення' : 'Кошик'}</h1>
         </header>
 
-        <div className="flex-1 p-4 pb-24">
+        <div className="flex-1 p-4 pb-24 overflow-y-auto">
           {cart.length === 0 ? (
             <div className="text-center mt-10">
               <p className="text-gray-500 mb-4">Ваш кошик порожній</p>
               <Link href="/" className="text-blue-600 underline">Перейти до покупок</Link>
             </div>
+          ) : isCheckout ? (
+            <form onSubmit={handleSubmitOrder} className="space-y-4 mt-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">Ваше ім'я</label>
+                <input required type="text" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full rounded-lg border p-3 focus:outline-blue-500" placeholder="Іван Іванов" />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">Телефон</label>
+                <input required type="tel" value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} className="w-full rounded-lg border p-3 focus:outline-blue-500" placeholder="+380..." />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">Адреса доставки</label>
+                <textarea required rows={3} value={formData.address} onChange={(e) => setFormData({...formData, address: e.target.value})} className="w-full rounded-lg border p-3 focus:outline-blue-500" placeholder="Місто, вулиця, будинок, квартира" />
+              </div>
+            </form>
           ) : (
             <div className="space-y-4">
               {cart.map((item) => (
@@ -55,7 +117,15 @@ export default function CartPage() {
               <span>Разом:</span>
               <span className="text-blue-900">{cartTotal} €</span>
             </div>
-            <button className="w-full rounded-xl bg-blue-900 py-3 text-white font-bold">Оформити замовлення</button>
+            {isCheckout ? (
+              <button onClick={handleSubmitOrder} disabled={isSubmitting} className="w-full rounded-xl bg-green-600 py-3 text-white font-bold disabled:bg-gray-400">
+                {isSubmitting ? 'Відправка...' : 'Підтвердити замовлення'}
+              </button>
+            ) : (
+              <button onClick={() => setIsCheckout(true)} className="w-full rounded-xl bg-blue-900 py-3 text-white font-bold">
+                Оформити замовлення
+              </button>
+            )}
           </div>
         )}
       </main>
