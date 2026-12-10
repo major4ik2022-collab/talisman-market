@@ -20,6 +20,7 @@ export default function Home() {
   const [showAuth, setShowAuth] = useState(false)
   const [isLogin, setIsLogin] = useState(true)
   const [user, setUser] = useState<any>(null)
+  const [isAdmin, setIsAdmin] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
@@ -34,12 +35,33 @@ export default function Home() {
     }
     loadCategories()
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) setUser(session.user)
-    })
+    async function checkUser() {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (session) {
+        setUser(session.user)
+        // Проверяем, есть ли email в таблице admins
+        const { data: adminData } = await supabase
+          .from('admins')
+          .select('email')
+          .eq('email', session.user.email)
+          .single()
+        setIsAdmin(!!adminData)
+      }
+    }
+    checkUser()
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (_event, session) => {
       setUser(session?.user || null)
+      if (session) {
+        const { data: adminData } = await supabase
+          .from('admins')
+          .select('email')
+          .eq('email', session.user.email)
+          .single()
+        setIsAdmin(!!adminData)
+      } else {
+        setIsAdmin(false)
+      }
     })
 
     return () => {
@@ -77,6 +99,7 @@ export default function Home() {
   const handleLogout = async () => {
     await supabase.auth.signOut()
     setUser(null)
+    setIsAdmin(false)
   }
 
   const handleSearch = (e: React.FormEvent) => {
@@ -97,7 +120,12 @@ export default function Home() {
               <>
                 <Link href="/" className="text-sm bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg font-semibold text-gray-700 transition">Головна</Link>
                 <Link href="/my-orders" className="text-sm bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg font-semibold text-gray-700 transition">Мої замовлення</Link>
-                <Link href="/admin" className="text-sm bg-blue-900 hover:bg-blue-800 px-4 py-2 rounded-lg font-semibold text-white transition">Адмінка</Link>
+                
+                {/* Кнопка Адмінка только для админов */}
+                {isAdmin && (
+                  <Link href="/admin" className="text-sm bg-blue-900 hover:bg-blue-800 px-4 py-2 rounded-lg font-semibold text-white transition">Адмінка</Link>
+                )}
+                
                 <button onClick={handleLogout} className="text-sm bg-red-100 hover:bg-red-200 px-4 py-2 rounded-lg font-semibold text-red-700 transition">Вихід</button>
               </>
             ) : (
@@ -136,26 +164,19 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Модальное окно Вход/Регистрация */}
         {showAuth && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
             <div className="bg-white rounded-2xl p-6 w-full max-w-md relative shadow-2xl">
               <button onClick={() => { setShowAuth(false); setErrorMsg(''); setLoading(false); }} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-2xl font-bold">&times;</button>
               <h2 className="text-2xl font-bold text-center mb-6 text-gray-800">{isLogin ? 'Вхід' : 'Реєстрація'}</h2>
-              
               <form onSubmit={handleAuth} className="space-y-4">
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" required className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" />
                 <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Пароль" required className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500" />
                 {errorMsg && <p className={`text-sm font-semibold ${errorMsg.includes('успішна') ? 'text-green-600' : 'text-red-500'}`}>{errorMsg}</p>}
-                <button type="submit" disabled={loading} className="w-full bg-blue-900 text-white font-bold py-3 rounded-xl disabled:bg-gray-400 hover:bg-blue-800 transition">
-                  {loading ? 'Зачекайте...' : isLogin ? 'Увійти' : 'Зареєструватися'}
-                </button>
+                <button type="submit" disabled={loading} className="w-full bg-blue-900 text-white font-bold py-3 rounded-xl disabled:bg-gray-400 hover:bg-blue-800 transition">{loading ? 'Зачекайте...' : isLogin ? 'Увійти' : 'Зареєструватися'}</button>
               </form>
-
               <div className="mt-4 text-center">
-                <button onClick={() => { setIsLogin(!isLogin); setErrorMsg(''); }} className="text-sm text-blue-600 hover:underline font-semibold">
-                  {isLogin ? 'Немає акаунту? Зареєструватися' : 'Вже є акаунт? Увійти'}
-                </button>
+                <button onClick={() => { setIsLogin(!isLogin); setErrorMsg(''); }} className="text-sm text-blue-600 hover:underline font-semibold">{isLogin ? 'Немає акаунту? Зареєструватися' : 'Вже є акаунт? Увійти'}</button>
               </div>
             </div>
           </div>
