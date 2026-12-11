@@ -94,6 +94,7 @@ export default function Home() {
             {user ? (
               <>
                 <Link href="/" className="text-sm bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg font-semibold text-gray-700 transition">Головна</Link>
+                <Link href="/profile" className="text-sm bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg font-semibold text-gray-700 transition">Профіль</Link>
                 <Link href="/my-orders" className="text-sm bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg font-semibold text-gray-700 transition">Мої замовлення</Link>
                 <Link href="/favorites" className="text-sm bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg font-semibold text-gray-700 transition">Обране</Link>
                 {isAdmin && (<Link href="/admin" className="text-sm bg-blue-900 hover:bg-blue-800 px-4 py-2 rounded-lg font-semibold text-white transition">Адмінка</Link>)}
